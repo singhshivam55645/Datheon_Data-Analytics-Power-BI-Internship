@@ -1,0 +1,59 @@
+// ============================================================
+// Superstore executive dashboard: DAX measures
+// Model: Fact_Orders -> Dim_Date, Dim_Customer, Dim_Product, Dim_Geography
+// Create a table called "_Measures" (Enter Data, one blank column) and add these there.
+// ============================================================
+
+Total Sales = SUM ( Fact_Orders[Sales] )
+
+Total Profit = SUM ( Fact_Orders[Profit] )
+
+Profit Margin % = DIVIDE ( [Total Profit], [Total Sales], 0 )
+
+Orders = DISTINCTCOUNT ( Fact_Orders[Order ID] )
+
+Customers = DISTINCTCOUNT ( Fact_Orders[Customer ID] )
+
+Avg Order Value = DIVIDE ( [Total Sales], [Orders], 0 )
+
+Units Sold = SUM ( Fact_Orders[Quantity] )
+
+Avg Discount % = AVERAGE ( Fact_Orders[Discount] )
+
+// ---------- Time intelligence (needs Dim_Date marked as the date table) ----------
+Sales PY = CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+
+YoY Sales Growth % = 
+VAR _py = [Sales PY]
+RETURN IF ( ISBLANK ( _py ), BLANK (), DIVIDE ( [Total Sales] - _py, _py ) )
+
+Profit PY = CALCULATE ( [Total Profit], SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+
+YoY Profit Growth % = 
+VAR _py = [Profit PY]
+RETURN IF ( ISBLANK ( _py ), BLANK (), DIVIDE ( [Total Profit] - _py, ABS ( _py ) ) )
+
+Sales YTD = TOTALYTD ( [Total Sales], Dim_Date[Date] )
+
+// ---------- Discount sensitivity ----------
+Sales Discounted >20% = 
+CALCULATE ( [Total Sales], FILTER ( Fact_Orders, Fact_Orders[Discount] > 0.2 ) )
+
+Profit Discounted >20% = 
+CALCULATE ( [Total Profit], FILTER ( Fact_Orders, Fact_Orders[Discount] > 0.2 ) )
+
+// ---------- Helpers for formatting ----------
+Margin Colour = IF ( [Profit Margin %] < 0, "#C2452D", "#1F7A6D" )   // use in Conditional formatting > Field value
+
+KPI Subtitle = 
+"vs prior year: " & FORMAT ( [YoY Sales Growth %], "+0.0%;-0.0%;0.0%" )
+
+// ---------- Calculated column on Fact_Orders (Modeling > New column) ----------
+// Discount Band = 
+//     SWITCH ( TRUE (),
+//         Fact_Orders[Discount] = 0,   "0%",
+//         Fact_Orders[Discount] <= 0.1, "1-10%",
+//         Fact_Orders[Discount] <= 0.2, "11-20%",
+//         Fact_Orders[Discount] <= 0.3, "21-30%",
+//         Fact_Orders[Discount] <= 0.5, "31-50%",
+//         "51-80%" )
